@@ -1,0 +1,58 @@
+name: MultiPanel APK Builder
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+
+      - name: Configurar Java
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools'
+
+      - name: Instalar herramientas Android
+        run: |
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3
+        with:
+          gradle-version: '8.9'
+
+      - name: Extraer proyecto
+        run: |
+          rm -rf project
+          unzip -o MultiPanel-Android-prototipo-0.1.zip -d project
+
+      - name: Compilar APK
+        run: |
+          PROJECT_SETTINGS=$(find project -name settings.gradle.kts -print -quit)
+          if [ -z "$PROJECT_SETTINGS" ]; then
+            echo "No se encontró el proyecto Android dentro del ZIP"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PROJECT_SETTINGS")
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MultiPanel-APK
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
